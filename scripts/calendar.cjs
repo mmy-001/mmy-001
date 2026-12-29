@@ -5,9 +5,15 @@
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const snake = require('./snake.cjs');
-const city = require('./iso.cjs');
-const modes = ['snake','classic','ink','neon','iso'];
+// Ordered by Beijing date, starting on 2026-12-30. Re-runs keep the day's design.
+const renderers = new Map([
+  ['train', require('./train.cjs')],
+  ['gravity', require('./gravity.cjs')],
+  ['koi', require('./koi.cjs')],
+  ['arcade', require('./arcade.cjs')],
+  ['iso', require('./iso.cjs')]
+]);
+const modes = [...renderers.keys()];
 const day = 86400000;
 const launch = Date.UTC(2026,11,30);
 const uid = 'mmy-001';
@@ -77,7 +83,16 @@ function parseCalendar(html,now,load=fetchCalendar) {
 }
 
 function render(data,style) {
-  const {animated,still}=(style==='iso'?city:snake)({...data,style});
+  const draw = renderers.get(style);
+  if (!draw) throw Error('Unknown contribution design');
+  const result = draw({...data,style});
+  const animated = typeof result === 'string' ? result : result.animated;
+  // The custom renderers emit only CSS blocks and self-closing SMIL animations.
+  const still = result.still ?? animated
+    .replace(/<style>[\s\S]*?<\/style>/g, '')
+    .replace(/<animate(?:Transform|Motion)?\b[^>]*\/>/g, '');
+  if (still === animated || /<animate|@keyframes/i.test(still))
+    throw Error('Unexpected animation format');
   for(const svg of [animated,still]){
     if(!svg.startsWith('<svg ') || !svg.trim().endsWith('</svg>') ||
        /NaN|Infinity|<script|<foreignObject|\bonload=|\bhref=(?!"#)/i.test(svg) ||
