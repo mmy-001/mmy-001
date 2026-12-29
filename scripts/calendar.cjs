@@ -17,15 +17,15 @@ function modeFor(now) {
   return modes[((delta % modes.length) + modes.length) % modes.length];
 }
 
-function fetchCalendar() {
+function fetchCalendar(to) {
   return execFileSync('curl', [
     '--fail','--silent','--show-error','--max-time','30','--retry','3',
     '--retry-delay','7','--proto','=https','--header','Accept-Language: en-US',
-    'https://github.com/users/'+uid+'/contributions'
+    'https://github.com/users/'+uid+'/contributions'+(to?'?to='+to:'')
   ], {encoding:'utf8', maxBuffer: 4*1024*1024});
 }
 
-function parseCalendar(html) {
+function readDays(html) {
   const header = html.match(/id="js-contribution-activity-description"[^>]*>\s*([\d,]+)\s+contributions?\s+in/i);
   if (!header) throw Error('Contribution total unavailable');
   const total = Number(header[1].replaceAll(',',''));
@@ -45,9 +45,29 @@ function parseCalendar(html) {
   if (cells.length<365 || cells.length>371 || cells.reduce((a,c)=>a+c.n,0)!==total)
     throw Error('Incomplete contribution grid');
   const origin = Date.parse(cells[0].date);
+  if (cells.some((c,i)=>Date.parse(c.date)!==origin+i*day)) throw Error('Unexpected date sequence');
+  return cells;
+}
+
+function parseCalendar(html,now,load=fetchCalendar) {
+  const cells=readDays(html);
+  // A signed-out rolling calendar can still end on yesterday in UTC.
+  // Take only the missing Beijing day from GitHub's public year view.
+  if(now) {
+    const today=new Date(now.getTime()+8*3600000).toISOString().slice(0,10);
+    const end=cells.at(-1).date;
+    if(end!==today) {
+      if(Date.parse(today)-Date.parse(end)!==day) throw Error('Stale contribution calendar');
+      const current=readDays(load(today)).find(c=>c.date===today);
+      if(!current) throw Error('Missing Beijing day');
+      cells.push(current);
+      if(cells.length>371) cells.splice(0,7);
+    }
+  }
+  const total=cells.reduce((a,c)=>a+c.n,0);
+  const origin=Date.parse(cells[0].date);
   const offset = new Date(origin).getUTCDay();
   cells.forEach((c,i)=>{
-    if(Date.parse(c.date)!==origin+i*day) throw Error('Unexpected date sequence');
     c.x = Math.floor((offset+i)/7);
     c.y = (offset+i)%7;
     if(c.x>52) throw Error('Invalid calendar width');
@@ -68,7 +88,7 @@ function render(data,style) {
 
 if (require.main===module) {
   const now=new Date();
-  const data=parseCalendar(fetchCalendar());
+  const data=parseCalendar(fetchCalendar(),now);
   const style=modeFor(now);
   const result=render(data,style);
   const art=path.join(__dirname,'..','art');
