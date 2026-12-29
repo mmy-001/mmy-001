@@ -29,7 +29,7 @@ module.exports = function renderSnake({cells, total, label, style = 'snake'}) {
       const bite = left.get(key(z));
       if (bite) left.delete(key(z));
       const score = frames.at(-1).score+(bite?.n || 0);
-      const grow = bite && (fruit.length-left.size)%2===0 && body.length<26;
+      const grow = bite && (fruit.length-left.size)%2===0 && body.length<16;
       body = [z,...body.slice(0,grow?body.length:body.length-1)];
       frames.push({body,score,bite});
     }
@@ -37,7 +37,7 @@ module.exports = function renderSnake({cells, total, label, style = 'snake'}) {
   }
 
   // Cover the first two rows in a loop. On step 28 the starting head
-  // tile is free again (body length <= 26), even on a full calendar.
+  // tile is free again (body length <= 16), even on a full calendar.
   // Then snake through the remaining rows. Every tile gets a pickup.
   function sweep() {
     const {frames,left,advance} = run(Array.from({length:12},(_,i)=>pair(13+i,0)));
@@ -72,7 +72,7 @@ module.exports = function renderSnake({cells, total, label, style = 'snake'}) {
       if (fruit.some(c=>key(c)===key(initial[0]))) return sweep();
     }
     let best;
-    for (let seed=2;seed<16;seed++) {
+    for (let seed=2;seed<48;seed++) {
       let state = seed;
       const random = ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
       const {frames,left,advance} = run(initial);

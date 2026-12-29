@@ -48,10 +48,8 @@ module.exports = function renderCity({ cells, total, label, style = 'iso' }) {
 <linearGradient id="roof" x2="1" y2=".2"><stop stop-color="#81b7ff"/><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#76ffff"/></linearGradient>
 <linearGradient id="num" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#dbf6ff"/><stop offset="1" stop-color="#86c5fb"/></linearGradient>
 <style>
-@media (prefers-reduced-motion:no-preference){
 .flare{animation:breathe 3s ease-in-out infinite alternate}.blink{animation:breathe 1.9s ease-in-out -1s infinite alternate}
 .train{animation:trace 8s linear infinite}.local{animation:trace 11s -4s linear infinite reverse}
-}
 @keyframes breathe{0%{opacity:.18}100%{opacity:1}}@keyframes trace{from{stroke-dashoffset:0}to{stroke-dashoffset:-1600}}
 </style>
 </defs>
